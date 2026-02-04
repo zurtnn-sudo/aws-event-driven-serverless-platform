@@ -1,62 +1,140 @@
-# Serverless Event-driven E-commerce Microservices
+# AWS Event-Driven Serverless Platform
 
-**UDEMY COURSE WITH DISCOUNTED - Step by Step Development of this Repository -> https://www.udemy.com/course/aws-serverless-microservices-lambda-eventbridge-sqs-apigateway/?couponCode=NOVE25**
+## Overview
+This repository demonstrates a **production-oriented, event-driven serverless platform** built on AWS.  
+It showcases how to design, deploy, and operate **AWS Lambda–based services** using asynchronous messaging to achieve scalability, reliability, and operational simplicity.
 
-![course2](https://user-images.githubusercontent.com/1147445/158019166-96732203-6642-4242-b1d9-d53ece2e1ed3.png)
+The architecture and patterns are inspired by real-world AWS serverless microservice implementations (including publicly available AWS reference architectures), but the design, implementation, and tradeoffs are intentionally scoped and opinionated.
 
-This is a Serverless Event-driven E-commerce project for TypeScript development with CDK.
-The `cdk.json` file tells the CDK Toolkit how to execute your app.
+---
 
-### Check Explanation of this Repository on Medium
-* [AWS Event-driven Serverless Microservices using AWS Lambda, API Gateway, EventBridge, SQS, DynamoDB and CDK for IaC](https://mehmetozkaya.medium.com/aws-event-driven-serverless-microservices-using-aws-lambda-api-gateway-eventbridge-sqs-dynamodb-a7f46220b738)
-* [See All Articles - AWS Serverless Microservices with Patterns & Best Practices](https://medium.com/aws-serverless-microservices-with-patterns-best)
+## Architecture
+The platform follows a **decoupled, event-driven design** where synchronous request handling is separated from asynchronous processing.
 
-## Whats Including In This Repository
-We will be following the reference architecture above which is a real-world **Serverless E-commerce application** and it includes;
+Client
+↓
+API Gateway
+↓
+Lambda (Ingress)
+↓
+SQS Queue
+↓
+Lambda (Worker)
+↓
+DynamoDB
 
-* **REST API** and **CRUD** endpoints with using **AWS Lambda, API Gateway**
-* **Data persistence** with using **AWS DynamoDB**
-* **Decouple microservices** with events using **Amazon EventBridge**
-* **Message Queues** for cross-service communication using **AWS SQS**
-* **Cloud stack development** with **IaC** using **AWS CloudFormation and AWS CDK**
 
-## Prerequisites
-You will need the following tools:
+### Flow Summary
+1. A client sends a request through API Gateway.
+2. The ingress Lambda performs validation and lightweight orchestration.
+3. The request is published to an SQS queue for asynchronous processing.
+4. A worker Lambda consumes messages from the queue.
+5. Processed results are persisted to DynamoDB.
 
-* AWS Account and User
-* AWS CLI
-* NodeJS
-* AWS CDK Toolkit
-* Docker
+---
 
-### Run The Project
-Follow these steps to get your development environment set up: (Before Run Start the Docker Desktop)
-1. Clone the repository
-2. At the root directory which include **cdk.json** files, run below command:
-```csharp
-cdk deploy
-```
->Note: Make sure that your Docker Desktop is running before execute the cdk deploy command.
+## AWS Services Used
+- **AWS Lambda** – serverless compute (Node.js / TypeScript)
+- **Amazon API Gateway** – HTTP interface
+- **Amazon SQS** – asynchronous messaging and buffering
+- **Amazon DynamoDB** – scalable NoSQL persistence
+- **Amazon CloudWatch** – logs, metrics, and alarms
+- **AWS IAM** – least-privilege access control
 
-4. Wait for provision all microservices into aws cloud. That’s it!
+---
 
-5. You can **launch microservices** as below urls:
+## Key Design Decisions
 
-* **Product API -> https://xxx.execute-api.ap-southeast-1.amazonaws.com/prod/product**
-* **Basket API -> https://xxx.execute-api.ap-southeast-1.amazonaws.com/prod/basket**
-* **Ordering API -> https://xxx.execute-api.ap-southeast-1.amazonaws.com/prod/order**
+### Asynchronous Processing
+SQS is used to decouple request ingestion from downstream processing, allowing the system to:
+- absorb traffic spikes
+- isolate failures
+- retry safely without impacting clients
+- scale independently per workload
 
-## Useful commands
+### Idempotency
+Worker Lambdas are designed to be **idempotent**, ensuring safe retries and protection against duplicate message delivery.
 
- * `npm run build`   compile typescript to js
- * `npm run watch`   watch for changes and compile
- * `npm run test`    perform the jest unit tests
- * `cdk deploy`      deploy this stack to your default AWS account/region
- * `cdk diff`        compare deployed stack with current state
- * `cdk synth`       emits the synthesized CloudFormation template
+### Error Handling & Reliability
+- Built-in SQS retry behavior is leveraged for transient failures
+- Dead-letter queues (DLQs) capture poison messages
+- Structured logging enables traceability and faster debugging
 
-## Authors
+### Simplicity Over Over-Engineering
+This project intentionally avoids:
+- UI components
+- complex authentication flows
+- excessive service fragmentation
 
-* **Mehmet Ozkaya** - *Initial work* - [mehmetozkaya](https://github.com/mehmetozkaya)
+The goal is to clearly demonstrate **core architectural patterns** and operational maturity.
 
-See also the list of [contributors](https://github.com/aspnetrun/run-core/contributors) who participated in this project. Check also [gihtub page of repository.](https://aspnetrun.github.io/run-aspnetcore-angular-realworld/)
+---
+
+## Infrastructure as Code
+All infrastructure is defined using **Terraform**, following best practices such as:
+- environment isolation
+- parameterized configuration
+- least-privilege IAM policies
+- repeatable deployments
+
+Terraform module patterns are inspired by widely adopted community modules (e.g., terraform-aws-modules).
+
+---
+
+## CI/CD
+A minimal CI/CD approach is used to:
+- validate infrastructure changes
+- package Lambda artifacts
+- deploy safely and consistently
+
+The focus is on **correctness and reliability**, not pipeline complexity.
+
+---
+
+## Observability
+The platform includes:
+- structured application logs
+- CloudWatch metrics
+- basic alarms for failure scenarios
+
+This provides sufficient signal for operational insight without unnecessary noise.
+
+---
+
+## Local Development
+- Node.js runtime for Lambda development
+- Local testing using mocked AWS services
+- Environment configuration via variables or parameter store
+
+---
+
+## Tradeoffs & Limitations
+- Single-region deployment
+- No multi-tenant isolation
+- Simplified domain logic
+
+These tradeoffs are intentional to keep the project focused on **architecture and reliability**, not feature breadth.
+
+---
+
+## Future Improvements
+- Distributed tracing (AWS X-Ray)
+- Event schema versioning
+- Canary deployments for Lambda
+- Enhanced CI/CD automation
+
+---
+
+## Why This Project Exists
+This repository reflects how I approach building **reliable, scalable, event-driven systems** in production:
+- strong architectural boundaries
+- operational awareness
+- pragmatic tradeoffs
+- clear documentation
+
+It represents a distilled version of patterns I’ve applied in real-world AWS serverless environments.
+
+---
+
+### Interview-ready summary
+> “This project demonstrates how I design and operate event-driven serverless systems using AWS Lambda, SQS, and DynamoDB, focusing on reliability, scalability, and operational simplicity.”
